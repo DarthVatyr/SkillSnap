@@ -1,0 +1,41 @@
+@page "/portfolio"
+@using SkillSnap.Client.Components
+
+<PageTitle>Portfolio - SkillSnap</PageTitle>
+
+<div class="portfolio-container">
+    <div class="mb-4">
+        <h1 class="display-5 fw-bold">Professional Portfolio</h1>
+        <p class="text-muted">Showcasing projects and technical expertise</p>
+    </div>
+    
+    <div class="mb-5">
+        <ProfileCard />
+    </div>
+    
+    <div class="portfolio-section mb-5">
+        <ProjectList />
+    </div>
+    
+    <div class="portfolio-section">
+        <SkillTags />
+    </div>
+</div>
+
+<style>
+    .portfolio-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem;
+    }
+
+    .portfolio-section {
+        margin-bottom: 2rem;
+    }
+
+    @@media (max-width: 768px) {
+        .portfolio-container {
+            padding: 1rem;
+        }
+    }
+</style>

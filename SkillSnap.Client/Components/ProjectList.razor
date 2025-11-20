@@ -1,0 +1,352 @@
+@* ProjectList.razor - Displays a list of projects with edit/delete capabilities *@
+@using SkillSnap.Client.Models
+@using SkillSnap.Client.Services
+@inject ProjectService ProjectService
+
+<div class="project-list">
+    <div class="section-header">
+        <h3 class="section-title">My Projects</h3>
+        <AuthorizeView>
+            <Authorized>
+                <button class="btn btn-primary" @onclick="ShowAddProjectForm">
+                    <span class="bi bi-plus-circle"></span> Add Project
+                </button>
+            </Authorized>
+        </AuthorizeView>
+    </div>
+    
+    @if (isLoading)
+    {
+        <div class="loading">Loading projects...</div>
+    }
+    else if (projects.Any())
+    {
+        <div class="projects-grid">
+            @foreach (var project in projects)
+            {
+                <div class="project-card">
+                    <img src="@project.ImageUrl" alt="@project.Title" class="project-image" />
+                    <div class="project-content">
+                        <h4 class="project-title">@project.Title</h4>
+                        <p class="project-description">@project.Description</p>
+                        
+                        <AuthorizeView>
+                            <Authorized>
+                                <div class="project-actions">
+                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => EditProject(project)">
+                                        <span class="bi bi-pencil"></span> Edit
+                                    </button>
+                                    <AuthorizeView Roles="Admin" Context="deleteContext">
+                                        <Authorized>
+                                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteProject(project.Id)">
+                                                <span class="bi bi-trash"></span> Delete
+                                            </button>
+                                        </Authorized>
+                                    </AuthorizeView>
+                                </div>
+                            </Authorized>
+                        </AuthorizeView>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else if (hasError)
+    {
+        <div class="error">Unable to load projects. Please try again later.</div>
+    }
+    else
+    {
+        <div class="no-data">No projects found.</div>
+    }
+</div>
+
+@if (showProjectForm)
+{
+    <div class="modal-overlay" @onclick="CloseProjectForm">
+        <div class="modal-content" @onclick:stopPropagation="true">
+            <div class="modal-header">
+                <h4>@(editingProject == null ? "Add New Project" : "Edit Project")</h4>
+                <button class="btn-close" @onclick="CloseProjectForm"></button>
+            </div>
+            <div class="modal-body">
+                <EditForm Model="projectForm" OnValidSubmit="SaveProject">
+                    <DataAnnotationsValidator />
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Title</label>
+                        <InputText class="form-control" @bind-Value="projectForm.Title" />
+                        <ValidationMessage For="@(() => projectForm.Title)" />
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <InputTextArea class="form-control" rows="4" @bind-Value="projectForm.Description" />
+                        <ValidationMessage For="@(() => projectForm.Description)" />
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Image URL</label>
+                        <InputText class="form-control" @bind-Value="projectForm.ImageUrl" />
+                        <ValidationMessage For="@(() => projectForm.ImageUrl)" />
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Portfolio User ID</label>
+                        <InputNumber class="form-control" @bind-Value="projectForm.PortfolioUserId" />
+                        <ValidationMessage For="@(() => projectForm.PortfolioUserId)" />
+                    </div>
+                    
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="CloseProjectForm">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save</button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Project> projects = new();
+    private bool isLoading = true;
+    private bool hasError = false;
+    private bool showProjectForm = false;
+    private Project? editingProject = null;
+    private Project projectForm = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProjects();
+    }
+
+    private async Task LoadProjects()
+    {
+        try
+        {
+            isLoading = true;
+            projects = await ProjectService.GetProjectsAsync();
+            hasError = false;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading projects: {ex.Message}");
+            hasError = true;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void ShowAddProjectForm()
+    {
+        editingProject = null;
+        projectForm = new Project { PortfolioUserId = 1 }; // Default user ID
+        showProjectForm = true;
+    }
+
+    private void EditProject(Project project)
+    {
+        editingProject = project;
+        projectForm = new Project
+        {
+            Id = project.Id,
+            Title = project.Title,
+            Description = project.Description,
+            ImageUrl = project.ImageUrl,
+            PortfolioUserId = project.PortfolioUserId
+        };
+        showProjectForm = true;
+    }
+
+    private void CloseProjectForm()
+    {
+        showProjectForm = false;
+        editingProject = null;
+        projectForm = new();
+    }
+
+    private async Task SaveProject()
+    {
+        try
+        {
+            if (editingProject == null)
+            {
+                // Create new project
+                await ProjectService.AddProjectAsync(projectForm);
+            }
+            else
+            {
+                // Update existing project
+                await ProjectService.UpdateProjectAsync(projectForm.Id, projectForm);
+            }
+            
+            CloseProjectForm();
+            await LoadProjects();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving project: {ex.Message}");
+        }
+    }
+
+    private async Task DeleteProject(int id)
+    {
+        try
+        {
+            await ProjectService.DeleteProjectAsync(id);
+            await LoadProjects();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error deleting project: {ex.Message}");
+        }
+    }
+}
+
+<style>
+    .project-list {
+        margin-bottom: 2rem;
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .section-title {
+        font-size: 1.75rem;
+        font-weight: bold;
+        color: #333;
+        margin: 0;
+        padding-bottom: 0.5rem;
+        border-bottom: 3px solid #0D8ABC;
+    }
+
+    .projects-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .project-card {
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .project-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .project-image {
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+    }
+
+    .project-content {
+        padding: 1.5rem;
+    }
+
+    .project-title {
+        font-size: 1.25rem;
+        font-weight: bold;
+        color: #333;
+        margin: 0 0 0.75rem 0;
+    }
+
+    .project-description {
+        color: #666;
+        line-height: 1.6;
+        margin: 0 0 1rem 0;
+    }
+
+    .project-actions {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid #eee;
+    }
+
+    .loading, .error, .no-data {
+        text-align: center;
+        padding: 2rem;
+        color: #666;
+        grid-column: 1 / -1;
+    }
+
+    .error {
+        color: #dc3545;
+        font-weight: 500;
+    }
+
+    /* Modal Styles */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+    }
+
+    .modal-content {
+        background: white;
+        border-radius: 8px;
+        width: 90%;
+        max-width: 600px;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.5rem;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .modal-header h4 {
+        margin: 0;
+    }
+
+    .modal-body {
+        padding: 1.5rem;
+    }
+
+    .modal-footer {
+        display: flex;
+        gap: 0.5rem;
+        justify-content: flex-end;
+        padding-top: 1rem;
+        margin-top: 1rem;
+        border-top: 1px solid #dee2e6;
+    }
+
+    .btn-close {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        cursor: pointer;
+        padding: 0;
+        width: 30px;
+        height: 30px;
+    }
+
+    .btn-close::before {
+        content: "×";
+    }
+</style>

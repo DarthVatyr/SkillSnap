@@ -1,0 +1,87 @@
+﻿@page "/"
+
+<PageTitle>Home - SkillSnap</PageTitle>
+
+<div class="home-container">
+    <div class="hero-section text-center py-5">
+        <h1 class="display-4 fw-bold">Welcome to SkillSnap</h1>
+        <p class="lead text-muted mt-3">Your Professional Portfolio Management Platform</p>
+        <p class="mt-4">
+            Showcase your projects, highlight your skills, and manage your professional portfolio with ease.
+        </p>
+        <div class="mt-4">
+            <a href="/portfolio" class="btn btn-primary btn-lg me-2">View Portfolio</a>
+            <AuthorizeView>
+                <NotAuthorized>
+                    <a href="/register" class="btn btn-outline-primary btn-lg">Get Started</a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+    </div>
+
+    <div class="features-section py-5">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="feature-card text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <span class="bi bi-folder2-open" style="font-size: 3rem; color: var(--bs-primary);"></span>
+                    </div>
+                    <h3 class="h5">Manage Projects</h3>
+                    <p class="text-muted">Organize and showcase your best work with detailed project descriptions and images.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <span class="bi bi-star-fill" style="font-size: 3rem; color: var(--bs-warning);"></span>
+                    </div>
+                    <h3 class="h5">Track Skills</h3>
+                    <p class="text-muted">Highlight your technical abilities and categorize them by proficiency level.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <span class="bi bi-shield-check" style="font-size: 3rem; color: var(--bs-success);"></span>
+                    </div>
+                    <h3 class="h5">Secure & Fast</h3>
+                    <p class="text-muted">Role-based authentication with optimized caching for blazing-fast performance.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .home-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem;
+    }
+
+    .hero-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 1rem;
+        margin-bottom: 3rem;
+    }
+
+    .feature-card {
+        background: white;
+        border-radius: 0.5rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        transition: transform 0.2s, box-shadow 0.2s;
+        height: 100%;
+    }
+
+    .feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    @@media (max-width: 768px) {
+        .home-container {
+            padding: 1rem;
+        }
+    }
+</style>

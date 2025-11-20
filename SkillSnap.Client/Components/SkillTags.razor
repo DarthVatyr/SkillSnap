@@ -1,0 +1,381 @@
+@* SkillTags.razor - Displays skills as styled tags with edit/delete capabilities *@
+@using SkillSnap.Client.Models
+@using SkillSnap.Client.Services
+@inject SkillService SkillService
+
+<div class="skill-tags">
+    <div class="section-header">
+        <h3 class="section-title">Skills & Expertise</h3>
+        <AuthorizeView>
+            <Authorized>
+                <button class="btn btn-primary btn-sm" @onclick="ShowAddSkillForm">
+                    <span class="bi bi-plus-circle"></span> Add Skill
+                </button>
+            </Authorized>
+        </AuthorizeView>
+    </div>
+    
+    @if (isLoading)
+    {
+        <div class="loading">Loading skills...</div>
+    }
+    else if (skills.Any())
+    {
+        <div class="tags-container">
+            @foreach (var skill in skills)
+            {
+                <div class="skill-tag-wrapper">
+                    <span class="skill-tag skill-@skill.Level.ToLower()">
+                        <span class="skill-name">@skill.Name</span>
+                        <span class="skill-level">@skill.Level</span>
+                    </span>
+                    <AuthorizeView>
+                        <Authorized>
+                            <div class="skill-actions">
+                                <button class="btn-icon" @onclick="() => EditSkill(skill)" title="Edit">
+                                    <span class="bi bi-pencil"></span>
+                                </button>
+                                <AuthorizeView Roles="Admin" Context="deleteContext">
+                                    <Authorized>
+                                        <button class="btn-icon btn-danger" @onclick="() => DeleteSkill(skill.Id)" title="Delete">
+                                            <span class="bi bi-trash"></span>
+                                        </button>
+                                    </Authorized>
+                                </AuthorizeView>
+                            </div>
+                        </Authorized>
+                    </AuthorizeView>
+                </div>
+            }
+        </div>
+    }
+    else if (hasError)
+    {
+        <div class="error">Unable to load skills. Please try again later.</div>
+    }
+    else
+    {
+        <div class="no-data">No skills found.</div>
+    }
+</div>
+
+@if (showSkillForm)
+{
+    <div class="modal-overlay" @onclick="CloseSkillForm">
+        <div class="modal-content" @onclick:stopPropagation="true">
+            <div class="modal-header">
+                <h4>@(editingSkill == null ? "Add New Skill" : "Edit Skill")</h4>
+                <button class="btn-close" @onclick="CloseSkillForm"></button>
+            </div>
+            <div class="modal-body">
+                <EditForm Model="skillForm" OnValidSubmit="SaveSkill">
+                    <DataAnnotationsValidator />
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Skill Name</label>
+                        <InputText class="form-control" @bind-Value="skillForm.Name" />
+                        <ValidationMessage For="@(() => skillForm.Name)" />
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Proficiency Level</label>
+                        <InputSelect class="form-control" @bind-Value="skillForm.Level">
+                            <option value="">Select level...</option>
+                            <option value="Beginner">Beginner</option>
+                            <option value="Intermediate">Intermediate</option>
+                            <option value="Advanced">Advanced</option>
+                            <option value="Expert">Expert</option>
+                        </InputSelect>
+                        <ValidationMessage For="@(() => skillForm.Level)" />
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Portfolio User ID</label>
+                        <InputNumber class="form-control" @bind-Value="skillForm.PortfolioUserId" />
+                        <ValidationMessage For="@(() => skillForm.PortfolioUserId)" />
+                    </div>
+                    
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="CloseSkillForm">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save</button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Skill> skills = new();
+    private bool isLoading = true;
+    private bool hasError = false;
+    private bool showSkillForm = false;
+    private Skill? editingSkill = null;
+    private Skill skillForm = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSkills();
+    }
+
+    private async Task LoadSkills()
+    {
+        try
+        {
+            isLoading = true;
+            skills = await SkillService.GetSkillsAsync();
+            hasError = false;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading skills: {ex.Message}");
+            hasError = true;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void ShowAddSkillForm()
+    {
+        editingSkill = null;
+        skillForm = new Skill { PortfolioUserId = 1 };
+        showSkillForm = true;
+    }
+
+    private void EditSkill(Skill skill)
+    {
+        editingSkill = skill;
+        skillForm = new Skill
+        {
+            Id = skill.Id,
+            Name = skill.Name,
+            Level = skill.Level,
+            PortfolioUserId = skill.PortfolioUserId
+        };
+        showSkillForm = true;
+    }
+
+    private void CloseSkillForm()
+    {
+        showSkillForm = false;
+        editingSkill = null;
+        skillForm = new();
+    }
+
+    private async Task SaveSkill()
+    {
+        try
+        {
+            if (editingSkill == null)
+            {
+                await SkillService.AddSkillAsync(skillForm);
+            }
+            else
+            {
+                await SkillService.UpdateSkillAsync(skillForm.Id, skillForm);
+            }
+            
+            CloseSkillForm();
+            await LoadSkills();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving skill: {ex.Message}");
+        }
+    }
+
+    private async Task DeleteSkill(int id)
+    {
+        try
+        {
+            await SkillService.DeleteSkillAsync(id);
+            await LoadSkills();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error deleting skill: {ex.Message}");
+        }
+    }
+}
+
+<style>
+    .skill-tags {
+        background: white;
+        border-radius: 12px;
+        padding: 2rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 3px solid #0D8ABC;
+    }
+
+    .section-title {
+        font-size: 1.75rem;
+        font-weight: bold;
+        color: #333;
+        margin: 0;
+    }
+
+    .tags-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .skill-tag-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .skill-tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.5rem 1rem;
+        border-radius: 25px;
+        font-size: 0.9rem;
+        font-weight: 500;
+        transition: transform 0.2s ease;
+        cursor: default;
+    }
+
+    .skill-tag:hover {
+        transform: scale(1.05);
+    }
+
+    .skill-name {
+        margin-right: 0.5rem;
+    }
+
+    .skill-level {
+        font-size: 0.75rem;
+        opacity: 0.8;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .skill-actions {
+        display: flex;
+        gap: 0.25rem;
+    }
+
+    .btn-icon {
+        background: none;
+        border: none;
+        padding: 0.25rem 0.5rem;
+        cursor: pointer;
+        color: #666;
+        font-size: 0.9rem;
+        transition: color 0.2s;
+    }
+
+    .btn-icon:hover {
+        color: #0D8ABC;
+    }
+
+    .btn-icon.btn-danger:hover {
+        color: #dc3545;
+    }
+
+    /* Skill level color variations */
+    .skill-expert {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .skill-advanced {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+    }
+
+    .skill-intermediate {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        color: white;
+    }
+
+    .skill-beginner {
+        background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        color: white;
+    }
+
+    .loading, .error, .no-data {
+        text-align: center;
+        padding: 2rem;
+        color: #666;
+    }
+
+    .error {
+        color: #dc3545;
+        font-weight: 500;
+    }
+
+    /* Modal Styles */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+    }
+
+    .modal-content {
+        background: white;
+        border-radius: 8px;
+        width: 90%;
+        max-width: 500px;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.5rem;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .modal-header h4 {
+        margin: 0;
+    }
+
+    .modal-body {
+        padding: 1.5rem;
+    }
+
+    .modal-footer {
+        display: flex;
+        gap: 0.5rem;
+        justify-content: flex-end;
+        padding-top: 1rem;
+        margin-top: 1rem;
+        border-top: 1px solid #dee2e6;
+    }
+
+    .btn-close {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        cursor: pointer;
+        padding: 0;
+        width: 30px;
+        height: 30px;
+    }
+
+    .btn-close::before {
+        content: "×";
+    }
+</style>

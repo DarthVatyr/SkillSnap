@@ -1,0 +1,108 @@
+@* ProfileCard.razor - Displays user profile information *@
+@using SkillSnap.Client.Models
+@using SkillSnap.Client.Services
+@inject PortfolioUserService UserService
+
+<div class="profile-card">
+    @if (isLoading)
+    {
+        <div class="loading">Loading profile...</div>
+    }
+    else if (user != null)
+    {
+        <div class="profile-header">
+            <img src="@user.ProfileImageUrl" alt="@user.Name" class="profile-image" />
+            <h2 class="profile-name">@user.Name</h2>
+        </div>
+        <div class="profile-bio">
+            <p>@user.Bio</p>
+        </div>
+    }
+    else if (hasError)
+    {
+        <div class="error">Unable to load profile. Please try again later.</div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int UserId { get; set; } = 1;
+
+    private PortfolioUser? user;
+    private bool isLoading = true;
+    private bool hasError = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isLoading = true;
+            user = await UserService.GetPortfolioUserAsync(UserId);
+            hasError = user == null;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading profile: {ex.Message}");
+            hasError = true;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}
+
+<style>
+    .profile-card {
+        background: white;
+        border-radius: 12px;
+        padding: 2rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        margin-bottom: 2rem;
+    }
+
+    .profile-header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .profile-image {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        object-fit: cover;
+        margin-bottom: 1rem;
+        border: 4px solid #0D8ABC;
+    }
+
+    .profile-name {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #333;
+        margin: 0;
+    }
+
+    .profile-bio {
+        color: #666;
+        line-height: 1.6;
+        text-align: center;
+    }
+
+    .profile-bio p {
+        margin: 0;
+    }
+
+    .loading, .error {
+        text-align: center;
+        padding: 2rem;
+        color: #666;
+    }
+
+    .error {
+        color: #dc3545;
+        font-weight: 500;
+    }
+</style>
